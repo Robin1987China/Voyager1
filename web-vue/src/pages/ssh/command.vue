@@ -741,7 +741,7 @@ export default {
     //
     handleSyncToWorkspace() {
       if (!this.temp.workspaceId) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_b3bda9bf9e')
         })
         return false

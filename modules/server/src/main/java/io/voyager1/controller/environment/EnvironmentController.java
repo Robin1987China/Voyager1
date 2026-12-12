@@ -25,6 +25,7 @@ import io.voyager1.model.data.EnvironmentTargetModel;
 import io.voyager1.permission.ClassFeature;
 import io.voyager1.permission.Feature;
 import io.voyager1.permission.MethodFeature;
+import io.voyager1.service.environment.DeployPreflightService;
 import io.voyager1.service.environment.DeploymentService;
 import io.voyager1.service.environment.EnvironmentService;
 import io.voyager1.service.version.VersionService;
@@ -47,13 +48,16 @@ public class EnvironmentController extends BaseServerController {
     private final EnvironmentService environmentService;
     private final DeploymentService deploymentService;
     private final VersionService versionService;
+    private final DeployPreflightService deployPreflightService;
 
     public EnvironmentController(EnvironmentService environmentService,
                                  DeploymentService deploymentService,
-                                 VersionService versionService) {
+                                 VersionService versionService,
+                                 DeployPreflightService deployPreflightService) {
         this.environmentService = environmentService;
         this.deploymentService = deploymentService;
         this.versionService = versionService;
+        this.deployPreflightService = deployPreflightService;
     }
 
     /**
@@ -107,6 +111,15 @@ public class EnvironmentController extends BaseServerController {
     @Feature(method = MethodFeature.LIST)
     public ApiResult<List<EnvironmentTargetModel>> targets(String environmentId) {
         return ApiResult.success("", environmentService.listTargets(environmentId));
+    }
+
+    /**
+     * 部署预检（只读）：环境、目标、版本、回滚版本与风险。
+     */
+    @PostMapping(value = "deploy/preflight", produces = "application/json")
+    @Feature(method = MethodFeature.LIST)
+    public ApiResult<java.util.Map<String, Object>> deployPreflight(String versionId, String environment) {
+        return ApiResult.success("", deployPreflightService.preflight(versionId, environment));
     }
 
     /**

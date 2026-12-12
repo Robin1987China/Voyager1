@@ -142,7 +142,14 @@
             </template>
           </template>
           <template v-if="tableLayout === 'table'">
+            <n-skeleton
+              v-if="props.loading && (!effectiveDataSource || !effectiveDataSource.length)"
+              text
+              :repeat="6"
+              style="padding: 16px"
+            />
             <n-data-table
+              v-else
               :data="effectiveDataSource"
               :columns="naiveColumns"
               :pagination="naivePagination"

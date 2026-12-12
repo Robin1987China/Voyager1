@@ -1,5 +1,21 @@
 <template>
-  <div class="k8s-page">
+  <page-container>
+    <page-hero :title="$t('i18n_cbd62babd3')" />
+
+    <n-grid :x-gap="12" :y-gap="12" :cols="4" class="k8s-stats">
+      <n-gi><stat-card :label="$t('i18n_ee360cc30c')" :value="clusters.length" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_eec2500087')" :value="resources.length" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_a2e8040e36')" :value="podCount" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_3ab274785c')" :value="deploymentCount" /></n-gi>
+    </n-grid>
+
+    <chart-card
+      :title="$t('i18n_b6d522004a')"
+      :option="resourceChartOption"
+      :empty="!resources.length"
+      height="200px"
+      style="margin-bottom: 12px"
+    />
     <n-grid :x-gap="12">
       <!-- 左栏：集群管理 -->
       <n-grid-item :span="6">
@@ -138,6 +154,15 @@
     </CustomModal>
 
     <!-- 部署弹窗 -->
+    <risk-action-modal
+      v-model:show="riskShow"
+      :title="$t('i18n_b55cfd099a')"
+      :summary="riskSummary"
+      :risks="riskRisks"
+      :rollback-hint="$t('i18n_4ae45589ab')"
+      @confirm="confirmRisk"
+    />
+
     <CustomModal v-model:open="deployVisible" :title="$t('i18n_505f1ed1a1')" width="680" @ok="doDeploy">
       <n-form-item :label="$t('i18n_a4b28a416f')">
         <n-input v-model:value="deployNs" :placeholder="$t('i18n_91ee459dd3')" style="width: 200px" />
@@ -149,11 +174,13 @@
         :placeholder="$t('i18n_17383227e2')"
       />
     </CustomModal>
-  </div>
+    </page-container>
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted, h } from 'vue'
+import { ref, reactive, onMounted, h, computed } from 'vue'
+import StatCard from '@/components/ui/StatCard.vue'
+import ChartCard from '@/components/ui/ChartCard.vue'
 import { useI18n } from 'vue-i18n'
 import { NTag, NButton, NSpace, NPopconfirm } from 'naive-ui'
 import dayjs from 'dayjs'
@@ -169,8 +196,10 @@ import {
   restartK8sDeployment,
   getK8sPodLog,
   listK8sEvents,
-  applyK8sManifest
+  applyK8sManifest,
+  k8sResourcePreflight
 } from '@/api/k8s'
+import RiskActionModal from '@/components/risk/RiskActionModal.vue'
 
 const { t: $t } = useI18n()
 
@@ -198,6 +227,23 @@ const namespaces = ref<string[]>([])
 const nsFilter = ref('all')
 const resType = ref('pods')
 const resources = ref<any[]>([])
+const podCount = computed(() => resources.value.filter((item) => item.type === 'pods').length)
+const deploymentCount = computed(() => resources.value.filter((item) => item.type === 'deployments').length)
+const resourceChartOption = computed(() => {
+  const counts = {}
+  for (const item of resources.value) {
+    const key = item.type || 'other'
+    counts[key] = (counts[key] || 0) + 1
+  }
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8)
+  return {
+    tooltip: { trigger: 'axis' },
+    grid: { left: 90, right: 24, top: 16, bottom: 24 },
+    xAxis: { type: 'value', axisLabel: { color: 'var(--v1-text-tertiary)' }, splitLine: { lineStyle: { color: 'var(--v1-divider)' } } },
+    yAxis: { type: 'category', data: entries.map((item) => item[0]), axisLabel: { color: 'var(--v1-text-secondary)' } },
+    series: [{ type: 'bar', data: entries.map((item) => item[1]), itemStyle: { color: 'var(--v1-primary)' }, maxBarWidth: 18 }]
+  }
+})
 const loading = ref(false)
 const saving = ref(false)
 
@@ -213,6 +259,10 @@ const eventVisible = ref(false)
 const events = ref<any[]>([])
 
 const scaleVisible = ref(false)
+const riskShow = ref(false)
+const riskSummary = ref<any[]>([])
+const riskRisks = ref<string[]>([])
+const pendingRisk = ref<any>(null)
 const scaleName = ref('')
 const scaleNamespace = ref('')
 const scaleReplicas = ref(1)
@@ -316,18 +366,50 @@ const showDetail = async (record) => {
     detailVisible.value = true
   }
 }
-const removeResource = async (record) => {
+const askRisk = async (action, record, replicas: number | null = null) => {
   if (!current.value) return $message.warning($t('i18n_de352e6923'))
-  const res: any = await deleteK8sResource({
-    id: current.value.id,
-    namespace: record.namespace,
-    type: record.type,
-    name: record.name
-  })
-  if (res.code === 200) {
-    $message.success($t('i18n_5cc232620c'))
+  pendingRisk.value = { action, record, replicas }
+  try {
+    const res: any = await k8sResourcePreflight({
+      id: current.value.id,
+      namespace: record.namespace,
+      type: record.type,
+      name: record.name,
+      action,
+      replicas
+    })
+    if (res.code === 200 && res.data) {
+      const data = res.data
+      riskSummary.value = [
+        { label: $t('i18n_80ca5c6501', { name: '' }).replace('：', ''), value: `${data.type}/${data.name}` },
+        { label: $t('i18n_bc0fa61a8f'), value: `${data.action}${data.replicas === null ? '' : ' → ' + data.replicas}` }
+      ]
+      riskRisks.value = (data.risks || []).map((item) => item.message)
+    }
+  } catch {
+    riskSummary.value = [{ label: $t('i18n_bc0fa61a8f'), value: `${action} ${record.name}` }]
+    riskRisks.value = []
+  }
+  riskShow.value = true
+}
+
+const confirmRisk = async () => {
+  const pending = pendingRisk.value
+  if (!pending || !current.value) return
+  const { action, record, replicas } = pending
+  let res: any
+  if (action === 'DELETE') {
+    res = await deleteK8sResource({ id: current.value.id, namespace: record.namespace, type: record.type, name: record.name })
+  } else if (action === 'RESTART') {
+    res = await restartK8sDeployment({ id: current.value.id, namespace: record.namespace, name: record.name })
+  } else {
+    res = await scaleK8sDeployment({ id: current.value.id, namespace: record.namespace, name: record.name, replicas })
+  }
+  if (res && res.code === 200) {
+    $message.success(res.msg || $t('i18n_5cc232620c'))
     loadResources()
   }
+  pendingRisk.value = null
 }
 const showScale = (record) => {
   scaleName.value = record.name
@@ -335,33 +417,15 @@ const showScale = (record) => {
   scaleReplicas.value = 1
   scaleVisible.value = true
 }
-const doScale = async () => {
+const doScale = () => {
   if (!current.value) return $message.warning($t('i18n_de352e6923'))
-  const res: any = await scaleK8sDeployment({
-    id: current.value.id,
-    namespace: scaleNamespace.value,
-    name: scaleName.value,
-    replicas: scaleReplicas.value
-  })
-  if (res.code === 200) {
-    $message.success($t('i18n_0b3ea15791'))
-    scaleVisible.value = false
-    loadResources()
-  }
+  scaleVisible.value = false
+  askRisk('SCALE', { namespace: scaleNamespace.value, type: 'deployment', name: scaleName.value }, scaleReplicas.value)
 }
 // 滚动重启生产负载属破坏性操作：二次确认（与同页删除操作保持一致）
 const doRestart = (record) => {
   if (!current.value) return $message.warning($t('i18n_de352e6923'))
-  $confirm({
-    title: $t('i18n_f6fd587d70', { type: record.type, name: record.name }),
-    onOk: async () => {
-      const res: any = await restartK8sDeployment({ id: current.value.id, namespace: record.namespace, name: record.name })
-      if (res.code === 200) {
-        $message.success($t('i18n_aba3420d49'))
-        loadResources()
-      }
-    }
-  })
+  askRisk('RESTART', record)
 }
 const showLog = async (record) => {
   if (!current.value) return $message.warning($t('i18n_de352e6923'))
@@ -448,7 +512,7 @@ const columns = [
       buttons.push(
         h(
           NPopconfirm,
-          { onPositiveClick: () => removeResource(row) },
+          { onPositiveClick: () => askRisk('DELETE', row) },
           {
             trigger: () => h(NButton, { size: 'small', text: true, danger: true }, { default: () => $t('i18n_2f4aaddde3') }),
             default: () => $t('i18n_703e56f2dd')
@@ -491,10 +555,10 @@ onMounted(loadClusters)
   transition: all 0.2s;
 }
 .cluster-item:hover {
-  border-color: #4176e6;
+  border-color: var(--v1-primary);
 }
 .cluster-item.active {
-  border-color: #4176e6;
+  border-color: var(--v1-primary);
   background: rgba(65, 118, 230, 0.15);
 }
 .cluster-name {
@@ -512,7 +576,7 @@ onMounted(loadClusters)
 }
 .yaml-view {
   background: var(--dsh-bg-base);
-  color: #7bd88f;
+  color: var(--v1-success);
   padding: 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -524,7 +588,7 @@ onMounted(loadClusters)
 }
 .log-view {
   background: var(--dsh-bg-base);
-  color: #d0d0d0;
+  color: var(--v1-text-secondary);
   padding: 12px;
   border-radius: 6px;
   font-size: 12px;

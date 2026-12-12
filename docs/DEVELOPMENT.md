@@ -30,7 +30,7 @@ mvn test
 mvn package -DskipTests
 
 # agent jar 增量跳过：若 target 已有 jar 可能不重建，需先删除
-rm -f modules/agent/target/agent-0.0.2.jar
+rm -f modules/agent/target/agent-0.1.0.jar
 mvn package -DskipTests
 ```
 
@@ -57,10 +57,10 @@ export JAVA_OPTS="--add-opens=java.base/java.util=ALL-UNNAMED \
   --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED \
   --add-opens=java.base/java.lang.reflect=ALL-UNNAMED"
 
-cd modules/server/target/server-0.0.2-release
+cd modules/server/target/server-0.1.0-release
 ./bin/Server.sh start    # Server 默认端口 2122
 
-cd modules/agent/target/agent-0.0.2-release
+cd modules/agent/target/agent-0.1.0-release
 ./bin/Agent.sh start     # Agent 默认端口 2123
 ```
 
@@ -116,8 +116,25 @@ node script/ui-regression.mjs --pwd <密码> --compare
 - 新增测试必须使用 JUnit 5（jupiter）且有断言
 - 依赖外部环境的测试加 `@Tag("external")`；需人工维护的加 `@Tag("manual")`（`mvn test` 会自动排除这两类）
 
+## 文档一致性检查
+
+改动文档、MCP 工具、模块结构或版本号后，运行：
+
+```bash
+bash script/docs-check.sh
+```
+
+脚本会校验版本号、MCP 工具清单、模块表、云厂商列表与禁用表述是否一致，失败时输出具体文件与行号。
+
+前端样式硬编码色值审计（禁止新增 hex，逐步迁移到 `var(--v1-*)`）：
+
+```bash
+cd web-vue && npm run style:audit
+```
+
 ## 更多文档
 
+- 文档索引：`docs/README.md`
 - 架构说明：`docs/ARCHITECTURE.md`
 - MCP 工具：`docs/mcp-tools.md`
 - 贡献指南：`CONTRIBUTING.md`

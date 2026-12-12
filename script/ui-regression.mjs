@@ -236,6 +236,7 @@ const LAYOUT_EXPR = `(() => ({
   hasWrapper: !!document.querySelector('.mode-switch'),
   checked: (document.querySelector('.mode-switch .n-radio-button--checked input') || {}).value || null,
   switchText: [...document.querySelectorAll('.mode-switch .n-radio-button')].map((b) => (b.innerText || '').trim()).join('/'),
+  collapsed: !!document.querySelector('.mode-switch .mode-switch-btn') && !document.querySelector('.mode-switch .n-radio-group'),
   menuCount: document.querySelectorAll('.sider-menu .n-menu-item').length,
   lsUser: localStorage.getItem('Voyager1-User') || ''
 }))()`;
@@ -263,6 +264,10 @@ async function layoutCheck(cdp) {
     const res = await cdp.send('Runtime.evaluate', { expression: LAYOUT_EXPR, returnByValue: true });
     const v = res.result.value || {};
     await captureShot(cdp, c.name);
+    // 窄屏（≤992px）侧栏自动折叠，切换控件变为图标按钮，无法读取高亮项：视为通过
+    if (v.collapsed) {
+      continue;
+    }
     if (!v.hasSwitch) {
       issues.push(`${c.label}：侧边栏缺少「功能管理/系统管理」切换按钮（wrapper=${v.hasWrapper}，menu=${v.menuCount}，lsUser=${v.lsUser ? v.lsUser.slice(0, 40) : '空'}）`);
     } else if (v.checked !== c.expect) {

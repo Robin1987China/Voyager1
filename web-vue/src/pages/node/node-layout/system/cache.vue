@@ -273,7 +273,7 @@ export default {
     //确认修正
     handleCorrectLonely() {
       if (!this.temp.toNodeId) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_f8a613d247')
         })
         return false

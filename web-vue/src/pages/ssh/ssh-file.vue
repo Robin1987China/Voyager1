@@ -847,7 +847,7 @@ export default {
     // 加载文件列表
     loadFileList() {
       if (Object.keys(this.tempNode).length === 0) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_bcaf69a038')
         })
         return false
@@ -1308,7 +1308,7 @@ export default {
 .file-content {
   margin: 10px 10px 0;
   padding: 10px;
-  /* background-color: #fff; */
+  /* background-color: var(--v1-text-primary); */
 }
 .title {
   font-weight: 600;
@@ -1325,8 +1325,8 @@ export default {
     align-items: center;
   }
   :deep(.n-tree-node--selected > .n-tree-node-content) {
-    background-color: #4176e6;
-    color: #fff;
+    background-color: var(--v1-primary);
+    color: var(--v1-text-primary);
   }
 }
 </style>

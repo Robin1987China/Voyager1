@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <page-container>
     <n-page-header :back-icon="false">
       <!-- 【】\u3010\u3011 -->
       <template #title>
@@ -44,6 +44,26 @@
       </n-space>
     </n-page-header>
     <n-divider dashed />
+
+    <n-grid :x-gap="12" :y-gap="12" :cols="2" class="system-overview-charts">
+      <n-gi>
+        <chart-card
+          :title="$t('i18n_b6d522004a')"
+          :option="resourceChartOption"
+          :empty="!hasResourceData"
+        />
+      </n-gi>
+      <n-gi>
+        <section-card :title="$t('i18n_9fdf0e6471')">
+          <n-space>
+            <n-button @click="$router.push('/node/list')">节点</n-button>
+            <n-button @click="$router.push('/k8s/list')">K8s</n-button>
+            <n-button @click="$router.push('/cloud/list')">云账号</n-button>
+            <n-button @click="$router.push('/user/list')">用户</n-button>
+          </n-space>
+        </section-card>
+      </n-gi>
+    </n-grid>
 
     <n-grid :x-gap="[16, 16]">
       <n-grid-item :span="6">
@@ -155,7 +175,7 @@
         </n-card>
       </n-grid-item>
     </n-grid>
-  </div>
+    </page-container>
 </template>
 <script>
 import { ExclamationCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue'
@@ -168,9 +188,14 @@ import { statusMap as dockerStatusMap } from '@/api/system/assets-docker'
 import { useUserStore } from '@/stores/user'
 import { mapState } from 'pinia'
 import { NEmpty as Empty } from 'naive-ui'
+import ChartCard from '@/components/ui/ChartCard.vue'
+import SectionCard from '@/components/ui/SectionCard.vue'
 
 export default {
-  components: {},
+  components: {
+    ChartCard,
+    SectionCard
+  },
   data() {
     return {
       Empty,
@@ -182,7 +207,24 @@ export default {
     }
   },
   computed: {
-    ...mapState(useUserStore, ['getUserInfo'])
+    ...mapState(useUserStore, ['getUserInfo']),
+    resourceChartOption() {
+      const stat = this.statData || {}
+      const sum = (arr) => (arr || []).reduce((total, item) => total + Number(item.count || 0), 0)
+      const data = [sum(stat.nodeStat), sum(stat.sshStat), 0, Number(stat.clusterCount || 0), Number(stat.workspaceCount || 0)]
+      return {
+        tooltip: { trigger: 'axis' },
+        grid: { left: 70, right: 24, top: 16, bottom: 24 },
+        xAxis: { type: 'value', axisLabel: { color: 'var(--v1-text-tertiary)' }, splitLine: { lineStyle: { color: 'var(--v1-divider)' } } },
+        yAxis: { type: 'category', data: ['节点', 'SSH', 'Docker', '集群', '工作空间'], axisLabel: { color: 'var(--v1-text-secondary)' } },
+        series: [{ type: 'bar', data, itemStyle: { color: 'var(--v1-primary)' }, maxBarWidth: 20 }]
+      }
+    },
+    hasResourceData() {
+      const stat = this.statData || {}
+      const sum = (arr) => (arr || []).reduce((total, item) => total + Number(item.count || 0), 0)
+      return sum(stat.nodeStat) + sum(stat.sshStat) + Number(stat.clusterCount || 0) + Number(stat.workspaceCount || 0) > 0
+    }
   },
   created() {
     this.init()

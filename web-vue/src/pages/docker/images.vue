@@ -462,7 +462,7 @@ export default {
     // 拉取镜像
     pullImage() {
       if (!this.pullImageName) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_6ef90ec712')
         })
         return

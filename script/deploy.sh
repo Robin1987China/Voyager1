@@ -32,7 +32,7 @@ SKIP_FRONTEND=false
 NO_CAPTCHA=false
 LOGIN_PWD="${VOYAGER1_LOGIN_PWD:-nGetCEvj}"
 BASE_HOST="${VOYAGER1_BASE_HOST:-127.0.0.1}"
-VOYAGER1_VERSION="0.0.2"
+VOYAGER1_VERSION="$(awk '/<artifactId>voyager1-parent<\/artifactId>/{s=1} s&&match($0,/<version>[^<]+<\/version>/){v=substr($0,RSTART,RLENGTH);gsub(/<\/?version>/,"",v);print v;exit}' "$REPO_ROOT/pom.xml")"
 
 # ---------- 参数解析（while 循环，for+shift 在 --pwd 非首参时会取错值） ----------
 while [ $# -gt 0 ]; do

@@ -66,7 +66,6 @@ Voyager1 原生把核心运维能力暴露为 **MCP（Model Context Protocol）�
 	4. 支持定时构建
 	5. 支持 WebHook 形式触发构建
 - **环境化 CD**：dev / test / prod 环境定义（CI/CD、仅部署、审批开关）+ 部署目标绑定（节点 / K8S 集群 / SSH 主机），部署受版本状态机约束，需审批的环境在审批通过后执行
-- **环境化 CD**：dev / test / prod 环境定义（CI/CD、仅部署、审批开关）+ 部署目标绑定（节点 / K8S 集群 / SSH 主机），部署受版本状态机约束，需审批的环境在审批通过后执行
 - 支持在线编辑 nginx 配置文件并自动 reload 等操作
 	1. 管理 nginx 状态，管理 SSL 证书
 - 项目状态监控异常自动报警、自动尝试重启
@@ -74,7 +73,8 @@ Voyager1 原生把核心运维能力暴露为 **MCP（Model Context Protocol）�
 - 节点脚本模版+定时执行或者触发器，拓展更多功能
 - 重要路径授权配置，杜绝用户误操作系统文件
 - **Kubernetes（K8s）集群管理**：连接集群、部署/扩缩容/重启应用、查看 Pod 日志与事件
-- **云资源管理**：云主机账号与云监控（FINops）成本分析，多方云厂商凭证管理
+- **多云管理**：统一纳管阿里云、腾讯云、华为云、AWS、Azure、GCP、火山引擎 7 家云账号与实例，实例可一键导入为 SSH 机器
+- **FinOps 成本治理**：账单导入/同步、多维成本分析、标签归集、预算与超支告警、闲置资源识别
 - **系统备份**：数据库全量/部分备份与恢复管理
 
 ### 🔔️ 特别提醒
@@ -93,7 +93,7 @@ Voyager1 原生把核心运维能力暴露为 **MCP（Model Context Protocol）�
 
 ## 📥 安装 Voyager1
 
-Voyager1 采用 **Server + Agent** 架构，从源码构建即可部署。当前初始版本（v0.0.3）推荐**从源码编译安装**。
+Voyager1 采用 **Server + Agent** 架构，从源码构建即可部署。当前初始版本（v0.1.0）推荐**从源码编译安装**。
 
 ### 环境要求
 
@@ -125,7 +125,7 @@ cd ..
 
 ```shell
 # 打包（skip 测试；若 agent jar 已存在会增量跳过，需先删除强制重建）
-rm -f modules/agent/target/agent-0.0.3.jar
+rm -f modules/agent/target/agent-0.1.0.jar
 mvn clean package
 ```
 
@@ -134,14 +134,14 @@ mvn clean package
 > 再执行 `rm -rf modules/server/target/classes/dist && mvn package`。
 
 打包完成后，产物位于：
-- 服务端：`modules/server/target/server-0.0.3-release/`
-- 插件端：`modules/agent/target/agent-0.0.3-release/`
+- 服务端：`modules/server/target/server-0.1.0-release/`
+- 插件端：`modules/agent/target/agent-0.1.0-release/`
 
 > 也可以使用 `script/release.sh`（Linux）或 `script/release.bat`（Windows）一键打包。
 
 #### 4. 安装并启动服务端
 
-将 `server-0.0.3-release` 目录上传到服务器（整个目录），进入目录后：
+将 `server-0.1.0-release` 目录上传到服务器（整个目录），进入目录后：
 
 ```shell
 ./bin/Server.sh start     # Linux
@@ -152,7 +152,7 @@ mvn clean package
 
 #### 5. 安装并启动插件端
 
-将 `agent-0.0.3-release` 目录上传到被管主机（整个目录，**与服务端不要放在同一目录**），进入目录后：
+将 `agent-0.1.0-release` 目录上传到被管主机（整个目录，**与服务端不要放在同一目录**），进入目录后：
 
 ```shell
 ./bin/Agent.sh start      # Linux
@@ -290,7 +290,20 @@ mvn -f xxxx/pom.xml clean package
 
 ## 🛠️ 整体架构
 
+```
+浏览器 / CLI / AI Agent
+        │  HTTP + WebSocket / JSON-RPC(MCP)
+        ▼
+Server（2122）控制面：应用 · 构建 · 版本 · 环境 · 审批 · 权限 · 监控 · MCP
+        │  agent-transport（HTTP + WebSocket，SPI）
+        ▼
+Agent（2123）执行面：构建 · 脚本 · 进程 · 文件 · 日志流
+```
 
+- **Server（2122）**：控制面，负责编排、权限、审批、审计，并对外暴露 MCP 工具。
+- **Agent（2123）**：执行面，部署在被管主机上，执行构建/脚本/进程管理。
+
+> 模块划分、技术栈与设计细节见 [架构说明](docs/ARCHITECTURE.md)。
 ## 🔨贡献指南
 
 
@@ -309,7 +322,7 @@ Voyager1 作为开源项目，离不开社区的支持，欢迎任何人修改�
 
    注意替换掉链接中的`分支名`和`用户名`。
 
-   如果是贡献代码/文档，请基于开发分支 `feature/v0.0.2` 提交（主分支 `main` 为发布版，不接受 PR）。
+   如果是贡献代码/文档，请基于开发分支提交（当前为 `feature/v0.0.2`，分支命名沿用首版；主分支 `main` 为发布版，不接受 PR）。
 
    ```bash
    git clone -b 分支名 https://github.com/用户名/Voyager1.git
@@ -322,7 +335,7 @@ Voyager1 作为开源项目，离不开社区的支持，欢迎任何人修改�
    git add .
    # 提交到本地仓库，说明您具体做了什么修改
    git commit -m '填写您做了什么修改'
-   # 推送到远程仓库，分支名请使用 feature/v0.0.2
+   # 推送到远程仓库，分支名请使用当前开发分支 feature/v0.0.2
    git push origin 分支名
    ```
 
@@ -333,9 +346,9 @@ Voyager1 作为开源项目，离不开社区的支持，欢迎任何人修改�
 | 分支 | 说明 |
 |--------|------------------------------------------------------|
 | main | 主分支（发布版），受保护分支。经测试通过后合入。 |
-| feature/v0.0.2 | 开发分支，接受 PR。PR 请提交到该分支。 |
+| feature/v0.0.2 | 开发分支（命名沿用首版，当前与 `main` 指向同一提交），接受 PR。 |
 
-> 主分支 `main` 与开发分支 `feature/v0.0.2` 必须指向同一提交保持一致；功能/修复提交需同步到两个分支。
+> 开发分支与 `main` 必须保持同一提交；功能/修复提交需同步到两个分支。分支命名不随小版本号重命名。
 
 ### 贡献者
 
@@ -356,11 +369,13 @@ Made with [contrib.rocks](https://contrib.rocks).
 
 ## 📖 文档
 
+- [文档索引](docs/README.md) — 文档地图、权威来源与版本对应关系
 - [架构说明](docs/ARCHITECTURE.md) — 整体架构、模块结构、技术栈、核心设计
 - [开发与部署指南](docs/DEVELOPMENT.md) — 环境要求、构建、启动、数据库切换、部署
+- [MCP 工具](docs/mcp-tools.md) — 工具清单、安全边界、Agent API
+- [变更记录](CHANGELOG.md) — 版本历史
 - [贡献指南](CONTRIBUTING.md) — 环境搭建、开发约定、PR 流程
 - [安全政策](SECURITY.md) — 支持的版本、安全注意事项、漏洞报告
-- [MCP 工具](docs/mcp-tools.md) — MCP 工具说明
 
 ## 🤝 鸣谢
 

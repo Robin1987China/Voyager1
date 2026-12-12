@@ -25,6 +25,7 @@ import io.voyager1.model.dto.K8sResourceItem;
 import io.voyager1.permission.ClassFeature;
 import io.voyager1.permission.Feature;
 import io.voyager1.permission.MethodFeature;
+import io.voyager1.service.k8s.K8sPreflightService;
 import io.voyager1.service.k8s.K8sService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -44,9 +45,11 @@ import java.util.Map;
 public class K8sController extends BaseServerController {
 
     private final K8sService k8sService;
+    private final K8sPreflightService k8sPreflightService;
 
-    public K8sController(K8sService k8sService) {
+    public K8sController(K8sService k8sService, K8sPreflightService k8sPreflightService) {
         this.k8sService = k8sService;
+        this.k8sPreflightService = k8sPreflightService;
     }
 
     /**
@@ -75,6 +78,16 @@ public class K8sController extends BaseServerController {
     public ApiResult<String> delete(String id) {
         k8sService.deleteCluster(id);
         return ApiResult.success("删除成功");
+    }
+
+    /**
+     * 资源操作预检（只读）：删除/缩容/重启/apply 的影响面与风险。
+     */
+    @PostMapping(value = "resource/preflight", produces = "application/json")
+    @Feature(method = MethodFeature.LIST)
+    public ApiResult<java.util.Map<String, Object>> resourcePreflight(String id, String namespace, String type,
+                                                                     String name, String action, Integer replicas) {
+        return ApiResult.success("", k8sPreflightService.preflight(id, namespace, type, name, action, replicas));
     }
 
     /**

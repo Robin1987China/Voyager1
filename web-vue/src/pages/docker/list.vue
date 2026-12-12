@@ -523,7 +523,7 @@ export default {
       // .catch((error) => {
       //   console.log(error)
       //   if (errmsgs) {
-      //     $notification.warn({
+      //     $notification.warning({
       //       message: errmsgs
       //     })
       //     return false
@@ -550,7 +550,7 @@ export default {
     //
     handleSyncToWorkspace() {
       if (!this.temp.workspaceId) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_b3bda9bf9e')
         })
         return false

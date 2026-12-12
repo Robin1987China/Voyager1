@@ -71,3 +71,6 @@ openspec/
 
 # 本地内部备忘（Naive UI 迁移坑等，不对外发布）
 AGENTS.local.md
+
+# 个人面试材料（不属于项目文档）
+docs/interview/

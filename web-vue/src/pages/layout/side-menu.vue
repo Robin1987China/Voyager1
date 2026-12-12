@@ -5,8 +5,7 @@
       :theme="theme"
       :options="menuOptions"
       class="menu"
-      :expanded-keys="getMenuOpenKeys2"
-      @update:expanded-keys="openChange"
+      :default-expanded-keys="sectionKeys"
       @update:value="handleMenuClick"
     />
   </div>
@@ -18,6 +17,7 @@ import Icon from '@/components/Icon'
 import { useAllMenuStore } from '@/stores/menu2'
 import { useGuideStore } from '@/stores/guide'
 import { useAppStore } from '@/stores/app'
+import { MENU_SECTIONS, MENU_ITEM_ICONS, HOME_MENU_TITLE } from '@/config/menu-sections'
 export default {
   components: {
     Icon
@@ -48,34 +48,54 @@ export default {
     getMenus() {
       return useAllMenuStore().getMenus(this.mode)
     },
-    getMenuOpenKeys2() {
-      if (this.getCollapsed) {
-        // 折叠态下 n-menu 以浮层展示子菜单，expanded-keys 无意义
-        return []
-      }
-      // 时候全局缓存的菜单
-      return useAllMenuStore().getMenuOpenKeys(this.mode)
+    sectionKeys() {
+      return MENU_SECTIONS.map((section) => section.key)
     },
     menuMultipleFlag() {
       return this.getGuideCache.menuMultipleFlag === undefined ? true : this.getGuideCache.menuMultipleFlag
     },
     menuOptions() {
-      const toOption = (menu) => {
-        const children =
-          menu.childs && menu.childs.length
-            ? menu.childs.map((sub) => {
-                sub.parent = menu
-                return { key: String(sub.id), label: sub.title }
-              })
-            : undefined
-        return {
-          key: String(menu.id),
-          label: menu.title,
-          icon: menu.icon_v3 ? () => h(Icon, { type: menu.icon_v3, style: { fontSize: '18px' } }) : undefined,
-          children
+      const icon = (type, size = '18px') =>
+        type ? () => h(Icon, { type, style: { fontSize: size } }) : undefined
+      const toItem = (menu) => ({
+        key: String(menu.id),
+        label: menu.title,
+        icon: icon(MENU_ITEM_ICONS[menu.title], '16px')
+      })
+
+      // 后端菜单 → 前端分组（表现层重排）
+      const byTitle = new Map()
+      for (const group of this.getMenus || []) {
+        for (const child of group.childs || []) {
+          byTitle.set(child.title, child)
         }
       }
-      return this.getMenus.map(toOption)
+      const options = []
+      const home = (this.getMenus || []).find((menu) => menu.title === HOME_MENU_TITLE)
+      if (home) {
+        options.push({
+          key: String(home.id),
+          label: home.title,
+          icon: icon(home.icon_v3)
+        })
+      }
+      const sectionIcons = {
+        'section-delivery': 'rocket',
+        'section-resource': 'cloud-server',
+        'section-ops': 'monitor',
+        'section-cost': 'save'
+      }
+      for (const section of MENU_SECTIONS) {
+        const children = section.titles.map((title) => byTitle.get(title)).filter(Boolean).map(toItem)
+        if (!children.length) continue
+        options.push({
+          key: section.key,
+          label: this.$t(section.titleKey),
+          icon: icon(sectionIcons[section.key] || 'folder'),
+          children
+        })
+      }
+      return options
     }
   },
   created() {
@@ -140,5 +160,34 @@ export default {
 <style scoped>
 .menu {
   border-inline-end: 0 !important;
+}
+</style>
+
+<style scoped>
+.menu :deep(.n-menu-item-content) {
+  height: 36px;
+  line-height: 36px;
+  border-radius: 6px;
+  margin: 1px 8px;
+}
+.menu :deep(.n-menu-item-content-header) {
+  font-size: 14px;
+}
+.menu :deep(.n-submenu > .n-menu-item-content .n-menu-item-content-header) {
+  font-weight: 500;
+  color: var(--v1-text-secondary);
+}
+.menu :deep(.n-menu-item-content--selected) {
+  position: relative;
+}
+.menu :deep(.n-menu-item-content--selected::before) {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--v1-primary-text);
 }
 </style>

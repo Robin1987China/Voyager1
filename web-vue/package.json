@@ -1,7 +1,7 @@
 {
   "name": "voyager1-vue3",
   "private": true,
-  "version": "0.0.3",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite --mode dev",
@@ -11,7 +11,8 @@
     "lint:fix": "eslint --fix --ext .ts,.js,.jsx,.vue .",
     "audit": "node scripts/frontend-audit.mjs",
     "preview": "vite preview",
-    "i18n": "node ./bin/i18n.cjs"
+    "i18n": "node ./bin/i18n.cjs",
+    "style:audit": "node scripts/style-audit.mjs"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",

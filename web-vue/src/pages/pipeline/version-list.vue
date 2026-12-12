@@ -1,5 +1,13 @@
 <template>
-  <div>
+  <page-container>
+    <page-hero :title="$t('i18n_fe86275d4d')" />
+
+    <n-grid :x-gap="12" :y-gap="12" :cols="4" class="version-stats">
+      <n-gi><stat-card :label="$t('i18n_88317c8bed')" :value="statusCounts[0]" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_29ebf90707')" :value="statusCounts[1]" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_7ddbbfafa9')" :value="statusCounts[2]" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_d6e4ad2c8d')" :value="statusCounts[3]" /></n-gi>
+    </n-grid>
     <CustomTable
       is-show-tools
       :active-page="activePage"
@@ -108,12 +116,13 @@
         </n-form-item>
       </n-form>
     </CustomModal>
-  </div>
+    </page-container>
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted, reactive, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import StatCard from '@/components/ui/StatCard.vue'
 import { useRoute } from 'vue-router'
 import { COMPUTED_PAGINATION, PAGE_DEFAULT_LIST_QUERY, parseTime } from '@/utils/const'
 import {
@@ -146,6 +155,13 @@ const columns = [
 const listQuery = reactive({ ...PAGE_DEFAULT_LIST_QUERY })
 const keyword = ref('')
 const list = ref<any[]>([])
+const statusCounts = computed(() => {
+  const counts = [0, 0, 0, 0]
+  for (const item of list.value) {
+    if (typeof item.status === 'number' && counts[item.status] !== undefined) counts[item.status]++
+  }
+  return counts
+})
 const loading = ref(false)
 const activePage = computed(() => route.path === '/pipeline/version-list')
 const createVisible = ref(false)

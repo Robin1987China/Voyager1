@@ -548,7 +548,7 @@ export default {
           .map((item) => item.key)
 
         if (targetKeysTemp.length <= 0 && !this.temp.webhook) {
-          $notification.warn({
+          $notification.warning({
             message: this.$t('i18n_6c24533675')
           })
           return false

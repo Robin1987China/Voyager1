@@ -47,3 +47,7 @@ export function listK8sEvents(params) {
 export function applyK8sManifest(data) {
   return axios({ url: '/k8s/deploy/apply', method: 'post', data })
 }
+
+export function k8sResourcePreflight(params) {
+  return axios({ url: '/k8s/resource/preflight', method: 'post', data: params })
+}

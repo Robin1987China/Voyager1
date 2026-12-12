@@ -1,5 +1,20 @@
 <template>
-  <div>
+  <page-container>
+    <page-hero :title="$t('i18n_5e4a086d54')" />
+
+    <n-grid :x-gap="12" :y-gap="12" :cols="3" class="build-stats">
+      <n-gi><stat-card :label="$t('i18n_3af092b92d')" :value="list.length" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_b0455ab9a8')" :value="buildCount7d" :loading="statsLoading" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_ad579cce2f')" :value="buildSuccessRate" suffix="%" :loading="statsLoading" /></n-gi>
+    </n-grid>
+
+    <chart-card
+      :title="$t('i18n_0335392ebd')"
+      :option="buildTrendOption"
+      :loading="statsLoading"
+      :empty="!buildCount7d"
+      style="margin-bottom: 12px"
+    />
     <n-tabs v-model:value="activeTab" type="line" animated>
       <n-tab-pane name="list" :tab="$t('i18n_fcba60e773')">
         <template #default>
@@ -653,7 +668,7 @@
         </n-form-item>
       </n-form>
     </CustomModal>
-  </div>
+    </page-container>
 </template>
 <script>
 import {
@@ -668,6 +683,8 @@ import {
 } from '@ant-design/icons-vue'
 
 import { h } from 'vue'
+import StatCard from '@/components/ui/StatCard.vue'
+import ChartCard from '@/components/ui/ChartCard.vue'
 import { NIcon } from 'naive-ui'
 
 import BuildLog from './log'
@@ -703,6 +720,8 @@ import { NEmpty as Empty } from 'naive-ui'
 
 export default {
   components: {
+    StatCard,
+    ChartCard,
     BuildLog,
     BuildItem,
     BuildHistory,
@@ -739,6 +758,10 @@ export default {
       // 动态列表参数
       groupList: [],
       list: [],
+      statsLoading: false,
+      buildCount7d: 0,
+      buildSuccessRate: 0,
+      buildTrendOption: {},
       statusMap,
       statusColor,
       branchTagList: [],
@@ -876,6 +899,7 @@ export default {
     // if (this.layout) {
     // this.layoutType = this.layout
     this.loadData()
+    this.loadBuildStats()
     // } else {
     // this.changeLayout()
     // }
@@ -895,6 +919,48 @@ export default {
           this.groupList = res.data
         }
       })
+    },
+    async loadBuildStats() {
+      this.statsLoading = true
+      try {
+        const res = await geteBuildHistory({ page: 1, limit: 100 })
+        const builds = res?.code === 200 ? res.data?.result || [] : []
+        const days = []
+        const counts = {}
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(Date.now() - i * 86400000)
+          const key = `${d.getMonth() + 1}-${d.getDate()}`
+          days.push(key)
+          counts[key] = { ok: 0, fail: 0 }
+        }
+        const start = Date.now() - 7 * 86400000
+        const recent = builds.filter((b) => Number(b.createTimeMillis || b.startTime || 0) >= start)
+        for (const b of recent) {
+          const d = new Date(Number(b.createTimeMillis || b.startTime || 0))
+          const key = `${d.getMonth() + 1}-${d.getDate()}`
+          if (!counts[key]) continue
+          if (b.status === 2 || b.status === 5) counts[key].ok++
+          else counts[key].fail++
+        }
+        this.buildCount7d = recent.length
+        const ok = recent.filter((b) => b.status === 2 || b.status === 5).length
+        this.buildSuccessRate = recent.length ? Math.round((ok * 100) / recent.length) : 0
+        this.buildTrendOption = {
+          tooltip: { trigger: 'axis' },
+          legend: { data: ['成功', '失败'], textStyle: { color: 'var(--v1-text-secondary)' } },
+          grid: { left: 32, right: 16, top: 32, bottom: 24 },
+          xAxis: { type: 'category', data: days, axisLabel: { color: 'var(--v1-text-tertiary)' } },
+          yAxis: { type: 'value', axisLabel: { color: 'var(--v1-text-tertiary)' }, splitLine: { lineStyle: { color: 'var(--v1-divider)' } } },
+          series: [
+            { name: '成功', type: 'bar', stack: 'total', itemStyle: { color: 'var(--v1-success)' }, data: days.map((d) => counts[d].ok) },
+            { name: '失败', type: 'bar', stack: 'total', itemStyle: { color: 'var(--v1-danger)' }, data: days.map((d) => counts[d].fail) }
+          ]
+        }
+      } catch (e) {
+        // 统计失败不影响列表
+      } finally {
+        this.statsLoading = false
+      }
     },
     // 加载数据
     loadData(pointerEvent) {

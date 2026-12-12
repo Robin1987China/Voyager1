@@ -555,7 +555,7 @@ export default {
 .code-mirror-div {
   height: 100%;
   line-height: 24px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--v1-border);
   overflow: hidden;
 }
 .tool-bar {
@@ -565,7 +565,7 @@ export default {
   flex-wrap: wrap;
   margin: 5px 5px;
   padding-bottom: 5px;
-  border-bottom: 1px solid #d9d9d9;
+  border-bottom: 1px solid var(--v1-border);
   /* 20px 0 0; */
 }
 
@@ -577,7 +577,7 @@ export default {
 /*
 .CodeMirror {
   height: 100%;
-  border: 1px solid #ccc;
+  border: 1px solid var(--v1-border-strong);
 }
 .CodeMirror-selected {
   background-color: blue !important;

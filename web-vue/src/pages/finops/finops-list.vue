@@ -1,5 +1,6 @@
 <template>
-  <div>
+  <page-container>
+    <page-hero :title="$t('i18n_0903eff894')" />
     <n-card size="small" :title="$t('i18n_7f9f6f69')">
       <n-form layout="inline">
         <n-form-item :label="$t('i18n_f29c543f')">
@@ -52,6 +53,14 @@
         ]"
       />
     </n-card>
+
+    <chart-card
+      :title="$t('i18n_d27711bb10')"
+      :option="costChartOption"
+      :empty="!analyzeResult.length"
+      height="240px"
+      style="margin-top: 12px"
+    />
 
     <n-card size="small" :title="$t('i18n_775350e886')" style="margin-top: 12px">
       <n-form layout="inline">
@@ -167,7 +176,7 @@
         ]"
       />
     </n-card>
-  </div>
+    </page-container>
 </template>
 
 <script lang="ts" setup>
@@ -190,12 +199,35 @@ import {
   listIdleResources
 } from '@/api/finops'
 import { listCloudAccounts } from '@/api/cloud'
+import ChartCard from '@/components/ui/ChartCard.vue'
 
 const accounts = ref<any[]>([])
 // 日期初值必须为 null（空串会让 n-date-picker 抛 Invalid time value）
 const analyzeForm = reactive({ groupBy: 'serviceName', startDate: null as string | null, endDate: null as string | null })
 const analyzeResult = ref<any[]>([])
 const totalAmount = ref(0)
+const costChartOption = computed(() => ({
+  tooltip: { trigger: 'axis' },
+  grid: { left: 40, right: 16, top: 16, bottom: 48 },
+  xAxis: {
+    type: 'category',
+    data: analyzeResult.value.map((item) => item.groupKey),
+    axisLabel: { color: 'var(--v1-text-tertiary)', rotate: 30 }
+  },
+  yAxis: {
+    type: 'value',
+    axisLabel: { color: 'var(--v1-text-tertiary)' },
+    splitLine: { lineStyle: { color: 'var(--v1-divider)' } }
+  },
+  series: [
+    {
+      type: 'bar',
+      data: analyzeResult.value.map((item) => Number(item.totalAmount || 0)),
+      itemStyle: { color: 'var(--v1-primary)' },
+      maxBarWidth: 28
+    }
+  ]
+}))
 
 const loadAccounts = async () => {
   const res: any = await listCloudAccounts()

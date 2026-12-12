@@ -960,7 +960,7 @@ export default {
     },
     handleSyncToWorkspace() {
       if (!this.temp.workspaceId) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_b3bda9bf9e')
         })
         return false
@@ -1019,7 +1019,7 @@ export default {
 
     syncNodeWhiteConfig() {
       if (!this.tableSelections || this.tableSelections.length <= 0) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_d82b19148f')
         })
         return
@@ -1036,7 +1036,7 @@ export default {
             }
             this.loadWhitelistData(this.temp.templateNodeId)
           } else {
-            $notification.warn({
+            $notification.warning({
               message: this.$t('i18n_d7ef19d05b')
             })
           }
@@ -1077,7 +1077,7 @@ export default {
     },
     syncNodeConfig() {
       if (!this.tableSelections || this.tableSelections.length <= 0) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_1e07b9f9ce')
         })
         return
@@ -1094,7 +1094,7 @@ export default {
             }
             this.loadNodeConfig(this.temp.templateNodeId)
           } else {
-            $notification.warn({
+            $notification.warning({
               message: this.$t('i18n_d7ef19d05b')
             })
           }

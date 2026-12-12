@@ -275,7 +275,7 @@ function toLogin(res: IResponse<any>, response: AxiosResponse<IResponse<any>>) {
 }
 
 function toLogin2(message: any, description: any) {
-  $notification.warn({
+  $notification.warning({
     message: message,
     description: description,
     key: 'to-login'
@@ -301,7 +301,7 @@ function toLogin2(message: any, description: any) {
 }
 
 function toLoginOnly(message: any, description: any) {
-  $notification.warn({
+  $notification.warning({
     message: message,
     description: description,
     key: 'to-login'

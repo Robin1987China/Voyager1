@@ -13,13 +13,13 @@
         <div>
           <n-form ref="loginFormRef" :model="loginForm" @submit.prevent="submitLogin">
             <n-form-item path="loginName" :rule="[{ required: true, message: $t('i18n_08b1fa1304') }]">
-              <n-input v-model:value="loginForm.loginName" autocomplete="true" :placeholder="$t('i18n_819767ada1')" />
+              <n-input v-model:value="loginForm.loginName" autocomplete="username" :placeholder="$t('i18n_819767ada1')" />
             </n-form-item>
             <n-form-item path="userPwd" :rule="[{ required: true, message: $t('i18n_e39ffe99e9') }]">
               <n-input
                 v-model:value="loginForm.userPwd"
                 type="password"
-                autocomplete="true"
+                autocomplete="current-password"
                 :placeholder="$t('i18n_a810520460')"
               />
             </n-form-item>
@@ -219,7 +219,7 @@ const disabledCaptcha = ref(false)
 const beginCheckSystem = () => {
   checkSystem().then((res) => {
     if (res.code !== 200) {
-      $notification.warn({
+      $notification.warning({
         message: res.msg
       })
     }
@@ -497,8 +497,9 @@ onBeforeUnmount(() => {
 </script>
 <style scoped>
 .login-card {
-  min-width: 380px;
-  max-width: 400px;
+  width: min(92vw, 420px);
+  min-width: 0;
+  max-width: 420px;
   border-radius: 16px;
   position: absolute;
   left: 50%;
@@ -556,11 +557,10 @@ onBeforeUnmount(() => {
 }
 .brand-name {
   margin-top: 8px;
-  font-size: 24px;
+  font-size: clamp(18px, 2.2vw, 22px);
   font-weight: 600;
-  /* 卡片仅 380-400px 宽：30px + 8px 字距会把「Voyager1 持续交付平台」挤到折行断词 */
-  letter-spacing: 3px;
-  text-indent: 3px;
+  letter-spacing: 1px;
+  text-indent: 0;
   white-space: nowrap;
   background: linear-gradient(135deg, #c7d8fe 0%, #5686fe 55%, #4176e6 100%);
   -webkit-background-clip: text;
@@ -570,16 +570,49 @@ onBeforeUnmount(() => {
 .brand-slogan {
   margin-top: 6px;
   font-size: 13px;
-  letter-spacing: 3px;
+  letter-spacing: 1px;
   color: rgba(148, 163, 184, 0.85);
 }
 
 /* 深色玻璃卡片上的标题文字（darkTheme 不作用于普通 div） */
 .login-title {
   color: #e5e9f0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    width: 94vw;
+  }
+  .brand-logo {
+    width: 56px;
+    height: 56px;
+  }
+  :deep(.n-card__content) {
+    padding: 20px;
+  }
+}
+
+/* 矮屏（如 756x413 巡检视口）：取消绝对居中，让页面可滚动，避免表单/按钮被裁切 */
+@media (max-height: 720px) {
+  .login-card {
+    position: static;
+    transform: none;
+    animation: none;
+    margin: auto;
+  }
+  .brand-logo {
+    width: 48px;
+    height: 48px;
+  }
+  .brand-slogan {
+    display: none;
+  }
+  :deep(.n-card__content) {
+    padding: 18px;
+  }
 }
 
 .rand-code {

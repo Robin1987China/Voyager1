@@ -37,7 +37,7 @@ Voyager1 是自研的轻量级运维平台（在线构建、自动部署、日�
 | 环境化 CD | dev/test/prod 环境定义（策略 CI_CD/CD_ONLY、审批闸门）+ 目标绑定（NODE / K8S / SSH，工作区权限校验）；部署挂版本状态机；异步执行，每次部署独立发布记录 | `service/environment/{EnvironmentService,DeploymentService}.java`、`pages/environment/` |
 | 部署审批 | 需审批环境落「待审批」记录，`POST /environment/approve-deploy` 批准后异步执行 / 拒绝闭环 | `DeploymentService.approve`、`pages/environment/deploy-records.vue` |
 | 触发方式 | 手动 / cron 定时 / WebHook 触发构建；提测后自动 CD 到 test（`VOYAGER1_ENV_AUTO_CD` 可关）、发布后自动部署 prod | `service/version/VersionService.java`、`build/BuildExecuteService.java` |
-| 云资产 | 云账号（aliyun / tencent / aws）+ 云实例管理，实例一键导入为 SSH 机器 | `service/cloud/`、`pages/cloud/cloud-list.vue` |
+| 云资产 | 云账号（aliyun / tencent / aws / azure / gcp / huawei / volcengine）+ 云实例管理，实例一键导入为 SSH 机器；FinOps 账单 / 预算 / 闲置识别 | `service/cloud/`、`service/finops/`、`pages/cloud/cloud-list.vue` |
 | K8s 集群 | kubeconfig 接入集群、资源列表 / 详情 / 删除 / 扩缩容 / 重启 / 日志 / 事件、manifest 部署（fabric8 SDK） | `service/k8s/K8sService.java`、`pages/k8s/k8s-list.vue` |
 | FinOps | 账单导入 / 同步、成本分析、标签归集、预算检查、闲置资源 | `service/finops/`、`pages/finops/finops-list.vue` |
 
@@ -58,7 +58,7 @@ mvn test
 
 # 打包（-DskipTests 跳过测试；agent jar 存在时增量会跳过重建，需先 rm）
 mvn package -DskipTests
-rm -f modules/agent/target/agent-0.0.2.jar   # agent 强制重建
+rm -f modules/agent/target/agent-0.1.0.jar   # agent 强制重建
 
 # 前端构建（dist 输出到 modules/server/src/main/resources/dist，打包进 server jar）
 cd web-vue && npm run build
@@ -73,10 +73,13 @@ node script/ui-regression.mjs --pwd <密码> [--baseline | --compare] [--base <u
 # 版本状态机 + 环境化 CD 端到端验证（需服务端运行）
 bash script/e2e-pipeline.sh [明文密码] [base_url]
 
+# 文档一致性检查（改文档 / MCP 工具 / 版本号后必跑）
+bash script/docs-check.sh
+
 # 本地启动（JDK17 需 add-opens）
 export JAVA_OPTS="--add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED"
-cd modules/server/target/server-0.0.2-release && ./bin/Server.sh start
-cd modules/agent/target/agent-0.0.2-release && ./bin/Agent.sh start
+cd modules/server/target/server-0.1.0-release && ./bin/Server.sh start
+cd modules/agent/target/agent-0.1.0-release && ./bin/Agent.sh start
 ```
 
 ## 关键约定（防回归）
@@ -89,18 +92,19 @@ cd modules/agent/target/agent-0.0.2-release && ./bin/Agent.sh start
 6. **启动脚本**：JDK8 专属参数必须放在 `java_8` 分支内；JDK17 运行需 add-opens
 7. **日志路径**：`LogbackConfig` 回退路径需剥离 `jar!` 段；启动脚本需 export VOYAGER1_LOG
 8. **版本检查**：`remote-version-url` 未配置时静默降级（返回 null，不打 WARN）
-9. **release 目录含运行时数据，禁止 `mvn clean`**：`target/server-0.0.2-release/` 里除了打包产物，还有 `db/`（H2 数据库）、`conf/`（含 `disabled-captcha` 等配置）、`logs/`。`mvn clean` 会把它们**连库一起删掉且不可恢复**。
+9. **release 目录含运行时数据，禁止 `mvn clean`**：`target/server-0.1.0-release/` 里除了打包产物，还有 `db/`（H2 数据库）、`conf/`（含 `disabled-captcha` 等配置）、`logs/`。`mvn clean` 会把它们**连库一起删掉且不可恢复**。
    前端改动后安全重建方式（只清 dist 缓存，不碰运行数据）：
    ```bash
    cd web-vue && npm run build
    cd .. && rm -rf modules/server/target/classes/dist && mvn -pl modules/server -am package -DskipTests
    ```
+10. **文档一致性**：同一事实只写一处，权威来源见 `docs/README.md`；改文档 / MCP 工具 / 模块 / 版本号后运行 `bash script/docs-check.sh`
 
 ## 常见坑备忘
 
 - **登录失败排查**：先确认密码格式（前端 sha1），再确认账号锁定（多次失败锁 30 分钟，用 `--rest:super_user_pwd` 重置解锁）
 - **H2 独占锁**：应用运行时不能直接连接 db 文件（只读也不行）
-- **数据库就在 release 目录里**：跑过服务的 `target/server-0.0.2-release/db/Server.mv.db` 即真实数据库；`mvn clean` 会连它一起删除（不可恢复）。只想重建前端产物时：`npm run build` + `rm -rf target/classes/dist` + `mvn -pl modules/server -am package -DskipTests`
+- **数据库就在 release 目录里**：跑过服务的 `target/server-0.1.0-release/db/Server.mv.db` 即真实数据库；`mvn clean` 会连它一起删除（不可恢复）。只想重建前端产物时：`npm run build` + `rm -rf target/classes/dist` + `mvn -pl modules/server -am package -DskipTests`
 - **agent jar 不更新**：`mvn package` 时若 target 已有 jar 可能跳过重建，删掉再打
 - **新增 MCP 工具必须三处同步**：`McpToolRegistry`（注册 + `execute` 分支）、`docs/mcp-tools.md` 工具表、`McpToolRegistryTest.testListTools` 的数量断言
 - **Agent 自治改动**：审计走 `AGENT_AUDIT`（`AgentAuditService.record` 已包 try/catch，勿在调用处再抛）；自愈的危险动作必须经 `McpToolRegistry` 审批闸门，不要绕过直接执行

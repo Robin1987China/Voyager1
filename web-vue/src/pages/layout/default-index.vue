@@ -1,7 +1,7 @@
 <template>
   <n-layout id="app-layout" has-sider>
     <n-layout-sider v-model:collapsed="collapsed" :theme="menuTheme" :trigger="null" collapsible>
-      <n-layout-sider v-model:collapsed="collapsed" class="sider" :theme="menuTheme" :trigger="null" collapsible>
+      <n-layout-sider v-model:collapsed="collapsed" class="sider" :width="232" :collapsed-width="64" :theme="menuTheme" :trigger="null" collapsible>
         <div class="sider-content">
           <n-tooltip placement="right">
             <template #trigger>
@@ -12,7 +12,9 @@
                   @click="changeCollapsed()"
                 >
                   <img :src="logoUrl || defaultLogo" alt="logo" />
-                  {{ !collapsed ? subTitle : '' }}
+                  <span v-if="!collapsed" class="logo-brand">
+                    Voyager1<em v-if="version">v{{ version }}</em>
+                  </span>
                 </div>
               </span>
             </template>
@@ -34,7 +36,7 @@
             </n-radio-group>
             <n-tooltip v-else placement="right">
               <template #trigger>
-                <n-button text block class="mode-switch-btn" @click="onToggleMode">
+                <n-button text block class="mode-switch-btn" :aria-label="mode === 'normal' ? $t('i18n_4d85ac1250') : $t('i18n_d9c28e376c')" @click="onToggleMode">
                   <template #icon><swap-outlined /></template>
                 </n-button>
               </template>
@@ -177,6 +179,17 @@ onMounted(() => {
   checkSystemHannder()
 
   collapsed.value = _appStore.getCollapsed
+  // 窄屏自动折叠侧栏（≤992px），宽屏恢复用户偏好
+  const applyResponsive = () => {
+    if (window.innerWidth <= 992) {
+      collapsed.value = true
+    } else {
+      collapsed.value = _appStore.getCollapsed
+    }
+  }
+  applyResponsive()
+  window.addEventListener('resize', applyResponsive)
+  onUnmounted(() => window.removeEventListener('resize', applyResponsive))
 })
 
 const router = useRouter()
@@ -229,7 +242,7 @@ const checkSystemHannder = () => {
       })
     }
     if (res.code !== 200) {
-      $notification.warn({
+      $notification.warning({
         message: res.msg
       })
     }
@@ -445,4 +458,40 @@ const changeCollapsed = () => {
 /* min-height: calc(100vh - 85px); */
 /* overflow-y: auto; */
 /* } */
+</style>
+
+<style scoped>
+#app-layout .logo-brand {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--v1-text-primary);
+}
+#app-layout .logo-brand em {
+  margin-left: 6px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--v1-text-tertiary);
+}
+#app-layout .mode-switch {
+  padding: 0 12px 8px;
+}
+#app-layout .mode-switch-group {
+  background: var(--v1-bg-layer1);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+#app-layout .mode-switch-group :deep(.n-radio-button) {
+  height: 26px;
+  font-size: 13px;
+  border: none;
+  background: transparent;
+  color: var(--v1-text-secondary);
+}
+#app-layout .mode-switch-group :deep(.n-radio-button--checked) {
+  background: var(--v1-bg-layer3);
+  color: var(--v1-text-primary);
+}
 </style>

@@ -1,5 +1,12 @@
 <template>
-  <div>
+  <page-container>
+    <page-hero :title="$t('i18n_da8cb77838')" />
+
+    <n-grid :x-gap="12" :y-gap="12" :cols="3" class="upgrade-stats">
+      <n-gi><stat-card :label="$t('i18n_26ff3e019c')" :value="upgradableCount" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_194f8e40e6')" :value="upToDateCount" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_a16cc59458')" :value="offlineCount" /></n-gi>
+    </n-grid>
     <n-tabs type="card" default-value="1">
       <n-tab-pane name="1" :tab="$t('i18n_55abea2d61')"> <upgrade></upgrade></n-tab-pane>
       <n-tab-pane name="2" :tab="$t('i18n_78dccb6e97')">
@@ -162,12 +169,25 @@
         </CustomTable>
       </n-tab-pane>
     </n-tabs>
-  </div>
+
+    <preflight-modal
+      v-model:show="preflightShow"
+      :nodes="preflightNodes"
+      :risks="preflightRisks"
+      :target-version="preflightTargetVersion"
+      @confirm="confirmUpgrade"
+    />
+    <task-progress-drawer v-model:show="progressShow" :task-id="activeTaskId" />
+    </page-container>
 </template>
 <script>
 import { DownloadOutlined, LoadingOutlined, UploadOutlined } from '@ant-design/icons-vue'
 
 import upgrade from '@/components/upgrade'
+import PreflightModal from '@/components/risk/PreflightModal.vue'
+import { executeUpgrade, upgradePreflight } from '@/api/task'
+import TaskProgressDrawer from '@/components/task/TaskProgressDrawer.vue'
+import StatCard from '@/components/ui/StatCard.vue'
 import { checkVersion, downloadRemote, uploadAgentFile, uploadAgentFileMerge } from '@/api/node'
 import { machineListData, machineListGroup, statusMap } from '@/api/system/assets-machine'
 import { mapState } from 'pinia'
@@ -179,13 +199,23 @@ import { uploadPieces } from '@/utils/upload-pieces'
 
 export default {
   components: {
-    upgrade
+    upgrade,
+    PreflightModal,
+    TaskProgressDrawer,
+    StatCard
   },
   inject: ['globalLoading'],
   data() {
     return {
       // 主动关闭标记（区分组件卸载/被动断线）
       manualClose: false,
+      // 升级预检
+      preflightShow: false,
+      preflightNodes: [],
+      preflightRisks: [],
+      preflightTargetVersion: '',
+      progressShow: false,
+      activeTaskId: '',
       agentVersion: '',
       agentTimeStamp: '',
       websocket: null,
@@ -269,6 +299,15 @@ export default {
     }
   },
   computed: {
+    upgradableCount() {
+      return (this.list || []).filter((row) => this.agentVersion && row.voyager1Version && row.voyager1Version !== this.agentVersion).length
+    },
+    upToDateCount() {
+      return (this.list || []).filter((row) => this.agentVersion && row.voyager1Version === this.agentVersion).length
+    },
+    offlineCount() {
+      return (this.list || []).filter((row) => Number(row.status) !== 1).length
+    },
     ...mapState(useUserStore, ['getLongTermToken']),
 
     rowSelection() {
@@ -540,37 +579,58 @@ export default {
         })
         return
       }
-      const len = this.tableSelections.length
-      const html = `
-        ${this.$t('i18n_4c28044efc')}
-        <b style='color:red;font-size: 20px;'>
-          ${len}
-        </b>
-        ${this.$t('i18n_667fa07b52')}
-        <b style='color:red;font-size: 20px;'>
-          ${this.agentVersion || '--'}
-        </b>
-        ${this.$t('i18n_16f7fa08db')}
-        <ul style='color:red;'>
-          <li>${this.$t('i18n_e8505e27f4')}<b>${this.$t('i18n_ddf0c97bce')}</b></li>
-          <li>${this.$t('i18n_a52a10123f')}</li>
-          <li>${this.$t('i18n_1c040e6b87')}</li>
-        </ul>
-      `
-      $confirm({
-        title: this.$t('i18n_c4535759ee'),
-        zIndex: 1009,
-        content: h('div', null, [h('p', { innerHTML: html }, null)]),
-        okText: this.$t('i18n_e83a256e4f'),
-        cancelText: this.$t('i18n_625fb26b4b'),
-        onOk: () => {
-          this.sendMsg('updateNode', {
-            ids: this.tableSelections,
-            protocol: this.temp.protocol
-          })
+      const nodes = (this.list || []).filter((row) => this.tableSelections.includes(row.id))
+      if (!nodes.length) {
+        $notification.warning({
+          message: this.$t('i18n_27f105b0c3')
+        })
+        return
+      }
+      this.preflightNodes = nodes
+      this.preflightTargetVersion = this.agentVersion
+      this.preflightRisks = []
+      this.preflightShow = true
+      // 后端预检为权威来源（Agent 包、版本、离线判定）；失败时回退前端本地判断
+      upgradePreflight(nodes.map((row) => row.id))
+        .then((res) => {
+          if (res.code === 200 && res.data) {
+            const data = res.data
+            this.preflightTargetVersion = data.targetVersion || this.agentVersion
+            this.preflightRisks = (data.risks || []).map((item) => item.message || item.code)
+          }
+        })
+        .catch(() => {
+          const offline = nodes.filter((row) => Number(row.status) !== 1).length
+          const unknown = nodes.filter((row) => !row.voyager1Version).length
+          const risks = []
+          if (offline > 0) {
+            risks.push(`${this.$t('i18n_a16cc59458')}：${offline}`)
+          }
+          if (unknown > 0) {
+            risks.push(`${this.$t('i18n_eabcee22e1')}：${unknown}`)
+          }
+          this.preflightRisks = risks
+        })
+    },
+    confirmUpgrade() {
+      const ids = this.preflightNodes.map((row) => row.id)
+      const protocol = this.temp.protocol || 'http'
+      this.preflightShow = false
+      executeUpgrade(ids, protocol)
+        .then((res) => {
+          if (res.code === 200 && res.data) {
+            this.activeTaskId = res.data.id
+            this.progressShow = true
+            this.tableSelections = []
+          } else {
+            $notification.error({ message: res.msg || '升级任务创建失败' })
+          }
+        })
+        .catch(() => {
+          // 兼容旧通道：REST 创建任务失败时回退到页面 WebSocket 执行
+          this.sendMsg('updateNode', { ids, protocol })
           this.tableSelections = []
-        }
-      })
+        })
     },
     beforeUpload({ file, onFinish, onError }) {
       const html = `

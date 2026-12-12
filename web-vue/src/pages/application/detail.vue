@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <page-container>
     <!-- 应用头 -->
     <n-card :bordered="false" size="small" style="margin-bottom: 16px">
       <n-space align="center" justify="space-between">
@@ -12,6 +12,12 @@
         <n-text v-if="application.remark" depth="3">{{ application.remark }}</n-text>
       </n-space>
     </n-card>
+
+    <n-grid :x-gap="12" :y-gap="12" :cols="3" class="app-detail-stats" style="margin-bottom: 16px">
+      <n-gi><stat-card :label="$t('i18n_7dae974aa4')" :value="environments.length" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_31c49fee43')" :value="deployedEnvCount" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_64fae6420a')" :value="lastDeployText" /></n-gi>
+    </n-grid>
 
     <!-- 环境泳道 -->
     <n-h4>{{ $t('i18n_789670da2f') }}</n-h4>
@@ -129,7 +135,7 @@
         <n-text depth="3">{{ $t('i18n_83564e93ef') }}</n-text>
       </n-form>
     </CustomModal>
-  </div>
+    </page-container>
 </template>
 
 <script lang="ts" setup>
@@ -150,6 +156,15 @@ const application = ref<any>({})
 const environments = ref<any[]>([])
 const buildHistory = ref<any[]>([])
 const deploymentRecords = ref<any[]>([])
+const deployedEnvCount = computed(() => environments.value.filter((env) => !!env.current).length)
+const lastDeployText = computed(() => {
+  if (!deploymentRecords.value.length) return '-'
+  const latest = deploymentRecords.value.reduce((acc, item) => {
+    const time = Number(item.createTimeMillis || 0)
+    return time > acc ? time : acc
+  }, 0)
+  return latest ? parseTime(latest) : '-'
+})
 
 const historyColumns = [
   { title: $t('i18n_e5c31b80e6'), key: 'buildNumberId' },

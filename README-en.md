@@ -74,7 +74,8 @@ Voyager1 natively exposes its core operations capabilities as **MCP (Model Conte
 - Node script templates with scheduling or triggers for expanded functionality
 - Configurable authorization for important paths to prevent user errors with system files
 - **Kubernetes (K8s) cluster management**: connect clusters, deploy/scale/restart applications, view Pod logs and events
-- **Cloud resource management**: cloud host accounts and cloud monitoring (FINops) cost analysis, multi-cloud provider credential management
+- **Multi-cloud management**: manage accounts and instances across Alibaba Cloud, Tencent Cloud, Huawei Cloud, AWS, Azure, GCP and Volcano Engine (7 vendors); instances can be imported as SSH hosts in one click
+- **FinOps cost governance**: bill import/sync, multi-dimensional cost analysis, tag allocation, budget & overspend alerts, idle resource detection
 - **System backup**: full/partial database backup and restore management
 
 ### 🔔️ Special Reminders
@@ -85,15 +86,15 @@ Voyager1 natively exposes its core operations capabilities as **MCP (Model Conte
 > 4. Local builds depend on the system environment. If build commands require Maven or Node.js,
      ensure the corresponding environment is installed on the build server. If the environment is installed after the server is started, restart the server via the command line for the environment to take effect.
 > 5. On Ubuntu/Debian servers, the plugin component may fail to add. Please create a .bash_profile file in the root directory of the current user.
-> 6. After upgrading to version 2.7.x, downgrading is not recommended due to potential data incompatibility issues.
-> 7. Currently, version 2.x.x uses HTTP for communication between the plugin and server components, so ensure network connectivity between them during use.
-> 8. Voyager1 version 3.0 is already being planned. Stay tuned for the new release!
+> 6. Back up the data directory before upgrading; data structures may be incompatible between versions, and downgrading after an upgrade is not recommended.
+> 7. The agent and server communicate over HTTP, so network connectivity is required; allow ports `2122` / `2123` in advance.
+> 8. Release cadence and change history: [CHANGELOG.md](CHANGELOG.md).
 
 
 
 ## 📥 Installing Voyager1
 
-Voyager1 uses a **Server + Agent** architecture and can be built from source. For the initial release (v0.0.3), building from source is recommended.
+Voyager1 uses a **Server + Agent** architecture and can be built from source. For the initial release (v0.1.0), building from source is recommended.
 
 ### Environment Requirements
 
@@ -125,7 +126,7 @@ cd ..
 
 ```shell
 # Package (skip tests; if the agent jar already exists it may be skipped, delete it first)
-rm -f modules/agent/target/agent-0.0.3.jar
+rm -f modules/agent/target/agent-0.1.0.jar
 mvn clean package
 ```
 
@@ -135,14 +136,14 @@ mvn clean package
 > `rm -rf modules/server/target/classes/dist && mvn package`.
 
 After packaging, the artifacts are located at:
-- Server: `modules/server/target/server-0.0.3-release/`
-- Agent: `modules/agent/target/agent-0.0.3-release/`
+- Server: `modules/server/target/server-0.1.0-release/`
+- Agent: `modules/agent/target/agent-0.1.0-release/`
 
 > You can also use `script/release.sh` (Linux) or `script/release.bat` (Windows) for one-command packaging.
 
 #### 4. Install and Start the Server
 
-Upload the `server-0.0.3-release` directory to the server (the entire directory), then inside it:
+Upload the `server-0.1.0-release` directory to the server (the entire directory), then inside it:
 
 ```shell
 ./bin/Server.sh start     # Linux
@@ -153,7 +154,7 @@ The server default port is `2122`, accessible at `http://127.0.0.1:2122/` (repla
 
 #### 5. Install and Start the Agent
 
-Upload the `agent-0.0.3-release` directory to the managed host (the entire directory, **in a different directory from the server**), then inside it:
+Upload the `agent-0.1.0-release` directory to the managed host (the entire directory, **in a different directory from the server**), then inside it:
 
 ```shell
 ./bin/Agent.sh start      # Linux
@@ -291,7 +292,20 @@ mvn -f xxxx/pom.xml clean package
 
 ## 🛠️ Overall Architecture
 
+```
+Browser / CLI / AI Agent
+        │  HTTP + WebSocket / JSON-RPC(MCP)
+        ▼
+Server (2122) control plane: app · build · version · environment · approval · permission · monitor · MCP
+        │  agent-transport (HTTP + WebSocket, SPI)
+        ▼
+Agent (2123) execution plane: build · script · process · file · log stream
+```
 
+- **Server (2122)**: control plane — orchestration, permissions, approvals, auditing, and the MCP tool surface.
+- **Agent (2123)**: execution plane — deployed on managed hosts, runs builds/scripts/processes.
+
+> See [Architecture](docs/ARCHITECTURE.md) for modules, tech stack and design details.
 
 ## 🔨Contribution Guide
 
@@ -311,7 +325,7 @@ To ensure code quality and standards, and to help you quickly understand the pro
 
    Replace `branch-name` and `username` with the appropriate values.
 
-   For code/documentation contributions, base your work on the `feature/v0.0.2` development branch (the `main` branch is the release version and does not accept PRs).
+   For code/documentation contributions, base your work on the development branch (currently `feature/v0.0.2`; the name is kept from the first release — the `main` branch is the release version and does not accept PRs).
 
    ```bash
    git clone -b branch-name https://github.com/username/Voyager1.git
@@ -324,7 +338,7 @@ To ensure code quality and standards, and to help you quickly understand the pro
    git add .
    # Commit your changes with a descriptive message
    git commit -m 'Describe your changes'
-   # Push to your remote repository, using branch feature/v0.0.2
+   # Push to your remote repository, using the current development branch feature/v0.0.2
    git push origin branch-name
    ```
 
@@ -337,9 +351,9 @@ To ensure code quality and standards, and to help you quickly understand the pro
 | Branch | Description |
 |--------|------------------------------------------------------|
 | main | Main branch (release), protected. Merged after testing. |
-| feature/v0.0.2 | Development branch, accepts PRs. Please submit PRs to this branch. |
+| feature/v0.0.2 | Development branch (name kept from the first release; currently points to the same commit as `main`), accepts PRs. |
 
-> The `main` and `feature/v0.0.2` branches must point to the same commit to stay consistent; feature/fix commits are synced to both branches.
+> The development branch and `main` must stay on the same commit; feature/fix commits are synced to both. The branch name is not renamed with each minor version.
 
 ## ⚠️ Production Security Notes
 
@@ -353,6 +367,16 @@ Before deploying to production, be sure to change the following default settings
 | Login captcha | `web.disabled-captcha` | `false` (enabled) | Keep it enabled in production; do not disable |
 
 > See [Security Policy](SECURITY.md) for more details.
+
+## 📖 Documentation
+
+- [Documentation Index](docs/README.md) — doc map, sources of truth, version mapping
+- [Architecture](docs/ARCHITECTURE.md) — architecture, modules, tech stack, core design
+- [Development Guide](docs/DEVELOPMENT.md) — requirements, build, start, database switching
+- [MCP Tools](docs/mcp-tools.md) — tool list, security boundary, Agent APIs
+- [Changelog](CHANGELOG.md) — version history
+- [Contributing](CONTRIBUTING.md) — environment, conventions, PR flow
+- [Security Policy](SECURITY.md) — supported versions, security notes, vulnerability reporting
 
 ## 🤝 Acknowledgements
 

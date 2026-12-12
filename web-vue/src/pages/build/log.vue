@@ -169,7 +169,7 @@ export default {
           this.environment = res.data.environment || {}
         } else if (res.code !== 201) {
           // 201 是当前构建且没有日志
-          $notification.warn({
+          $notification.warning({
             message: res.msg
           })
           clearInterval(this.logTimer)

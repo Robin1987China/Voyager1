@@ -1,5 +1,5 @@
 <template>
-  <n-config-provider :theme="naiveTheme" :theme-overrides="dshThemeOverrides">
+  <n-config-provider :theme="naiveTheme" :theme-overrides="themeOverrides">
     <n-message-provider>
       <n-dialog-provider>
         <n-notification-provider>
@@ -32,20 +32,22 @@ import { onMounted, onUnmounted } from 'vue'
 import { changeLang } from './i18n'
 import { useI18n } from 'vue-i18n'
 import { syncDiscreteTheme } from '@/d.ts/global/global'
-import { dshThemeOverrides, installDshCssVars } from '@/theme/dsh'
+import { createThemeOverrides, installDshCssVars } from '@/theme/dsh'
 const routerActivation = ref(true)
 const useGuideStore = guideStore()
 const i18nHook = useI18n()
 const t = i18nHook.t
 
-// 主题绑定到 Naive n-config-provider；DSH 调色板经 theme-overrides 统一覆盖（见 theme/dsh.ts）
-const naiveTheme = computed(() => {
-  const theme = useGuideStore.getThemeView()
-  return theme === 'dark' ? darkTheme : lightTheme
-})
+const themeMode = computed<'light' | 'dark'>(() => (useGuideStore.getThemeView() === 'dark' ? 'dark' : 'light'))
+const naiveTheme = computed(() => (themeMode.value === 'dark' ? darkTheme : lightTheme))
+const themeOverrides = computed(() => createThemeOverrides(themeMode.value))
 
-// 注入 --dsh-* CSS 变量，供自定义样式引用
-installDshCssVars()
+// 注入 --v1-* / --dsh-* CSS 变量，并随主题切换刷新
+watch(
+  themeMode,
+  (mode) => installDshCssVars(mode),
+  { immediate: true }
+)
 
 // 同步主题到离散弹层（$message/$notification/$confirm）
 watch(

@@ -1078,13 +1078,13 @@ export default {
     },
     handleSyncToWorkspace() {
       if (!this.temp.type) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_dabdc368f5')
         })
         return false
       }
       if (!this.temp.workspaceId) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_b3bda9bf9e')
         })
         return false

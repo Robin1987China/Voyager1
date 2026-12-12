@@ -460,7 +460,7 @@ export default {
     // 加载文件列表
     loadFileList() {
       if (Object.keys(this.tempNode).length === 0) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_bcaf69a038')
         })
         return false

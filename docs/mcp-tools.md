@@ -1,11 +1,13 @@
 # Voyager1 MCP Server 工具清单与安全边界
 
+> 适用版本：**v0.1.0**　｜　架构说明见 [ARCHITECTURE.md](ARCHITECTURE.md)
+
 ## 概述
 
 Voyager1 通过 MCP（Model Context Protocol）把核心运维能力暴露为标准的 **MCP tools**，供 AI Agent（Cursor、Claude Code 等）安全调用。
 
 - **端点**：`POST /mcp`（复用 Voyager1 Server 2122 端口）
-- **协议**：JSON-RPC 2.0（`initialize` / `ping` / `tools/list` / `tools/call` / `notifications/*`）
+- **协议**：JSON-RPC 2.0（`initialize` / `ping` / `tools/list` / `tools/call` / `notifications/*`），**HTTP POST 单次请求-响应**，不含 SSE / Streamable HTTP
 - **鉴权**：JWT（`Authorization` 头，复用现有 `LoginInterceptor`）
 - **授权**：`@Feature(cls = SYSTEM_ASSETS_MACHINE, method = EXECUTE)`（复用现有 `PermissionInterceptor`）
 - **审计**：`AGENT_AUDIT` 表（会话 / 意图 / 工具 / 入参 / 结果 / 耗时）+ 现有 `WebAopLog`
@@ -22,11 +24,11 @@ Voyager1 通过 MCP（Model Context Protocol）把核心运维能力暴露为标
 | `log.get` | 查询构建日志 | type, targetId | 只读 |
 | `ssh.execute` | SSH 执行命令 | nodeId, command | **高（需人工审批 + 危险命令黑名单）** |
 | `monitor.list` | 监控列表 | — | 只读 |
-| `k8s.resourceList` | K8s 资源列表（结构化） | clusterId, type, namespace | 只读 |
+| `k8s.resourceList` | K8s 资源列表（结构化） | clusterId, type | 只读 |
 | `cloud.instanceList` | 云实例列表 | accountId | 只读 |
 | `selfHeal.diagnose` | AIOps 告警诊断（根因 + 修复动作） | alertType, target | 只读 |
 
-> 注：`pipeline.trigger` / `pipeline.approval` 已随旧 Pipeline 功能一并移除（旧端点返回 404），
+> 注：旧 Pipeline 的两个工具已随该功能一并移除（旧端点返回 404），
 > 版本与环境化 CD 由 `version.*` / `environment.*` / `deploy.publish` 承担。
 
 ## 安全边界

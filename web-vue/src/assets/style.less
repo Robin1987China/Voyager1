@@ -20,3 +20,45 @@
 }
 
 
+
+/* ===== v0.1.0 可访问性与响应式基线 ===== */
+
+/* 键盘焦点可见 */
+:focus-visible {
+  outline: 2px solid var(--v1-primary-text, #7ba0f5);
+  outline-offset: 2px;
+}
+
+/* 尊重减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 表格在窄屏可横向滚动，避免内容被裁剪 */
+.n-data-table .n-data-table-base-table-body {
+  overflow-x: auto;
+}
+
+/* 主内容区响应式内边距 */
+@media (max-width: 992px) {
+  .layout-content {
+    padding: 0 8px;
+  }
+  .app-toolbar {
+    padding: 6px 8px 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-toolbar__search-text,
+  .app-toolbar__kbd {
+    display: none;
+  }
+}

@@ -204,7 +204,7 @@ const onPingSubmit = () => {
   netPing(pingData.value)
     .then((res) => {
       if (res.code !== 200) {
-        $notification.warn({
+        $notification.warning({
           message: res.msg
         })
         return
@@ -246,7 +246,7 @@ const onTelnetSubmit = () => {
   netTelnet(telnetData.value)
     .then((res) => {
       if (res.code !== 200) {
-        $notification.warn({
+        $notification.warning({
           message: res.msg
         })
         return

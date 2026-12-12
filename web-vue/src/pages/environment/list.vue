@@ -1,5 +1,12 @@
 <template>
-  <div>
+  <page-container>
+    <page-hero :title="$t('i18n_83fc995403')" />
+
+    <n-grid :x-gap="12" :y-gap="12" :cols="3" class="env-stats">
+      <n-gi><stat-card :label="$t('i18n_7dae974aa4')" :value="list.length" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_94f5cb1a18')" :value="approvalCount" /></n-gi>
+      <n-gi><stat-card :label="$t('i18n_53ace4305f')" :value="enabledCount" /></n-gi>
+    </n-grid>
     <CustomTable
       is-show-tools
       :active-page="activePage"
@@ -117,11 +124,12 @@
         </n-form-item>
       </n-form>
     </CustomModal>
-  </div>
+    </page-container>
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted, reactive, computed } from 'vue'
+import StatCard from '@/components/ui/StatCard.vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { COMPUTED_PAGINATION, PAGE_DEFAULT_LIST_QUERY } from '@/utils/const'
@@ -159,6 +167,8 @@ const targetTypeOptions = [
 
 const listQuery = reactive({ ...PAGE_DEFAULT_LIST_QUERY })
 const list = ref<any[]>([])
+const approvalCount = computed(() => list.value.filter((item) => item.approvalRequired).length)
+const enabledCount = computed(() => list.value.filter((item) => item.enabled !== 0).length)
 const loading = ref(false)
 const activePage = computed(() => route.path === '/environment/list')
 // 后端返回全量数组：前端本地分页（total 联动，避免伪分页）

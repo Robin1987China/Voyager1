@@ -188,6 +188,9 @@ export default {
       // console.log(this.logContext);
     },
     //
+    escapeHtml(text) {
+      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    },
     appendLine(data) {
       if (!data) {
         return
@@ -209,7 +212,10 @@ export default {
         .map((item) => {
           return {
             // 制表符号 替换
-            text: Prism.highlight(item.text, Prism.languages.log, 'log').replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;'),
+            text: (this.dataArray.length > 5000
+              ? this.escapeHtml(item.text)
+              : Prism.highlight(item.text, Prism.languages.log, 'log')
+            ).replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;'),
             id: item.id
           }
         })

@@ -150,9 +150,9 @@ onMounted(() => {
 :deep(h3),
 :deep(ol),
 :deep(li) {
-  color: #cdd5e1;
+  color: var(--v1-text-secondary);
 }
 :deep(li b) {
-  color: #fbbf24;
+  color: var(--v1-warning);
 }
 </style>

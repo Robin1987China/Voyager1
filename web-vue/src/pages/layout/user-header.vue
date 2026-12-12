@@ -1,8 +1,13 @@
 <template>
   <div class="user-header">
+    <div class="user-header__tools">
+      <command-palette :mode="mode" />
+      <notification-center />
+      <task-center />
+    </div>
     <n-button-group>
       <!-- 工作空间信息 -->
-      <n-button v-if="mode === 'normal'" dashed class="workspace voyager1-workspace btn-group-item">
+      <n-button v-if="mode === 'normal'" quaternary class="workspace voyager1-workspace btn-group-item">
         <div class="workspace-name">
           <n-tooltip placement="bottom">
             <template #trigger>
@@ -33,7 +38,7 @@
           </n-tooltip>
         </div>
       </n-button>
-      <n-button v-if="mode === 'management'" dashed>
+      <n-button v-if="mode === 'management'" quaternary>
         <div class="workspace-name">
           <n-tooltip placement="bottom">
             <template #trigger>
@@ -51,7 +56,8 @@
         </div>
       </n-button>
       <n-dropdown :options="userMenuOptions" trigger="click" @select="handleDropSelect">
-        <n-button type="primary" class="btn-group-item">
+        <n-button quaternary class="btn-group-item user-btn">
+          <template #icon><UserOutlined /></template>
           <span class="user-name-switch">{{ getUserInfo.name }}</span>
           <DownOutlined />
         </n-button>
@@ -186,9 +192,16 @@ import { useAppStore } from '@/stores/app'
 import { useGuideStore } from '@/stores/guide'
 import { supportLang } from '@/i18n'
 import { useAllMenuStore } from '@/stores/menu2'
+import NotificationCenter from '@/components/notification/NotificationCenter.vue'
+import TaskCenter from '@/components/task/TaskCenter.vue'
+import CommandPalette from '@/components/nav/CommandPalette.vue'
+import { UserOutlined } from '@ant-design/icons-vue'
 export default {
   components: {
-    UserLog
+    UserLog,
+    NotificationCenter,
+    TaskCenter,
+    CommandPalette
   },
   inject: ['reload'],
   props: {
@@ -843,5 +856,35 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+</style>
+
+<style scoped>
+.user-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.user-header__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+</style>
+
+<style scoped>
+.user-header .n-button {
+  height: 32px;
+}
+.user-header :deep(.n-button) {
+  height: 32px;
+}
+.user-header .workspace {
+  color: var(--v1-text-secondary);
+  font-weight: 400;
+}
+.user-header .user-btn {
+  color: var(--v1-text-primary);
+  font-weight: 500;
 }
 </style>

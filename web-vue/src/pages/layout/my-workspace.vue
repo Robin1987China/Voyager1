@@ -132,7 +132,7 @@ export default {
 .item-row {
   padding: 10px;
   margin: 5px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--v1-border);
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.8);
 }

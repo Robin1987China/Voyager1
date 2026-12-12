@@ -420,7 +420,7 @@ export default {
           this.permissionGroup = res.data
         }
         if (!this.permissionGroup || this.permissionGroup.length <= 0)
-          $notification.warn({
+          $notification.warning({
             message: this.$t('i18n_d4744ce461')
           })
         return res

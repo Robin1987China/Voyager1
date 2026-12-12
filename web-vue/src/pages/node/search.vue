@@ -1341,13 +1341,13 @@ export default {
     // 迁移确认
     migrateWorkspaceOk() {
       if (!this.temp.workspaceId) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_b3bda9bf9e')
         })
         return false
       }
       if (!this.temp.nodeId) {
-        $notification.warn({
+        $notification.warning({
           message: this.$t('i18n_1d53247d61')
         })
         return false

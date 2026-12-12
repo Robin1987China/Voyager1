@@ -28,3 +28,7 @@ export function listEnvironmentTargets(params) {
 export function approveDeploy(data) {
   return axios({ url: '/environment/approve-deploy', method: 'post', data })
 }
+
+export function deployPreflight(versionId, environment) {
+  return axios({ url: '/environment/deploy/preflight', method: 'post', data: { versionId, environment } })
+}

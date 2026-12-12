@@ -1,3 +1,4 @@
+-- ⚠️ 历史快照（2026-08-31），仅用于追溯；当前 schema 以 db/migration（Flyway V1–V4）为准。
 -- Voyager1 数据库建表脚本（H2，干净合并版）
 -- 由 sql-view/table.*.csv + alter.*.csv 合并生成，已去除历史废弃字段/表
 

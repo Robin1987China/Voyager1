@@ -2014,7 +2014,7 @@ export default {
           // 设置参数
           if (this.temp.releaseMethod === 2) {
             if (this.temp.releaseMethodDataIdList.length < 2) {
-              $notification.warn({
+              $notification.warning({
                 message: this.$t('i18n_8309cec640')
               })
               return false
@@ -2059,7 +2059,7 @@ export default {
             // console.log(errorFields[0])
             const msg = errorFields[0].errors && errorFields[0].errors[0]
             if (msg) {
-              $notification.warn({
+              $notification.warning({
                 message: msg
               })
               // console.log(error)
